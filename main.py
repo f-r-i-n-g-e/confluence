@@ -33,12 +33,21 @@ def main():
     # )
     # print(f"Page created with ID: {response['id']}")
 
-    response = client.upload_page(
-       page=confluence_page_question,
+    # question_page_id = client.upload_page(
+    #    page=confluence_page_question,
+    #    space_key="98311",
+    #   # parent_page_id=12345  # Optional
+    # )
+    # print(f"Page created with ID: {question_page_id}")
+    question_page_id =3768349
+    answer_page_id = client.upload_page(
+       page=confluence_page_answer,
        space_key="98311",
-      # parent_page_id=12345  # Optional
+       parent_page_id=question_page_id  # Optional
     )
-    print(f"Page created with ID: {response['id']}")
+
+
+
 
 
 # 3. Update an existing page:

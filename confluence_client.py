@@ -21,7 +21,8 @@ class ConfluenceClient:
         self.api_token = api_token
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(username, api_token)
-        self.session.headers.update({'Content-Type': 'application/json'})
+        self.session.headers.update({'Content-Type': 'application/json',
+                                     'Accept': 'application/json'})
     
     def search(self):
         """
@@ -41,7 +42,7 @@ class ConfluenceClient:
         page: ConfluencePage,
         space_key: str,
         parent_page_id: int | None = None
-    ) -> dict:
+    ) -> int:
         """
         Upload a Confluence page
         
@@ -51,12 +52,12 @@ class ConfluenceClient:
             parent_page_id: Optional parent page ID for hierarchy
             
         Returns:
-            Response dict with page details including page ID
+            Created page ID
             
         Raises:
             requests.exceptions.RequestException: If upload fails
         """
-        url = f"{self.base_url}/api/v2/pages"
+        url = f"{self.base_url}/pages"
         
         # Prepare page body content in Confluence storage format
         # body_content = f"<p>{page.body}</p>"
@@ -74,20 +75,31 @@ class ConfluenceClient:
             "spaceId": space_key,
             "status": "current",
             "title": page.title,
-            #"parentID": parent_page_id,
             "body": {
 
                     "value": page.generate_body_as_wiki(),
                     "representation": "wiki"
             }
         }
-        
+
+        if parent_page_id is not None:
+            payload["parentId"]=str(parent_page_id)
+
+        print(json.dumps(payload, indent=2))
         
         response = self.session.post(url, json=payload)
-        print(response.json())
+        print(response.text)
         response.raise_for_status()
-        
-        return response.json()
+
+        result = response.json()
+        page_id = result.get('id')
+        if page_id is None:
+            raise ValueError('Confluence page creation response did not include an id')
+
+        try:
+            return int(page_id)
+        except (TypeError, ValueError):
+            raise ValueError(f'Confluence page creation response included a non int page reference {page_id}')
     
     def update_page(
         self,
