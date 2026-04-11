@@ -1,21 +1,51 @@
 """Hello World Python Project"""
 
 from question import Question, Answer
-from animal_tree import animal_classification_tree, mammal_two_legs, insect_movement_question
+from animal_tree import animal_classification_tree
 from confluence_page import ConfluencePage
 from confluence_client import ConfluenceClient
 from dotenv import load_dotenv
 import os
 
 
+def upload_page_tree(
+    client: ConfluenceClient,
+    node: Question | Answer,
+    space_key: str,
+    title_prefix: str = "1",
+    parent_page_id: int | None = None,
+    previous_qa_pairs: list[tuple[str, str]] | None = None
+) -> int:
+    """Recursively upload a Confluence page tree."""
+    page = ConfluencePage(
+        title_prefix=title_prefix,
+        node=node,
+        previous_qa_pairs=previous_qa_pairs or []
+    )
+    page_id = client.upload_page(
+        page=page,
+        space_key=space_key,
+        parent_page_id=parent_page_id
+    )
+    print(f"Created page '{page.title}' with ID: {page_id} parent: {parent_page_id}")
+
+    if isinstance(node, Question):
+        for idx, (option_label, child) in enumerate(node.answers.items(), start=1):
+            child_prefix = f"{title_prefix}.{idx}"
+            upload_page_tree(
+                client=client,
+                node=child,
+                space_key=space_key,
+                title_prefix=child_prefix,
+                parent_page_id=page_id,
+                previous_qa_pairs=(previous_qa_pairs or []) + [(node.question_text, option_label)]
+            )
+
+    return page_id
+
+
 def main():
     """Main entry point"""
-
-    # Create a Confluence page from a sample answer with previous questions
-    confluence_page_answer = ConfluencePage(title_prefix="1.1", node=mammal_two_legs, previous_qa_pairs=[])
-
-    confluence_page_question = ConfluencePage(title_prefix="1.1.1", node=insect_movement_question, previous_qa_pairs=[])
-
 
     load_dotenv()
 
@@ -25,28 +55,13 @@ def main():
         api_token=os.getenv('CONFLUENCE_API_TOKEN')
     )
 
-
-    # response = client.upload_page(
-    #    page=confluence_page_answer,
-    #    space_key="98311",
-    #   # parent_page_id=12345  # Optional
-    # )
-    # print(f"Page created with ID: {response['id']}")
-
-    # question_page_id = client.upload_page(
-    #    page=confluence_page_question,
-    #    space_key="98311",
-    #   # parent_page_id=12345  # Optional
-    # )
-    # print(f"Page created with ID: {question_page_id}")
-    question_page_id =3768349
-    answer_page_id = client.upload_page(
-       page=confluence_page_answer,
-       space_key="98311",
-       parent_page_id=question_page_id  # Optional
+    root_page_id = upload_page_tree(
+        client=client,
+        node=animal_classification_tree,
+        space_key="98311"
     )
 
-
+    print(f"Root tree page created with ID: {root_page_id}")
 
 
 

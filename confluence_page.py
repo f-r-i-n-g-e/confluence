@@ -23,11 +23,10 @@ class ConfluencePage:
     def _generate_previous_answers(self) -> list[str]:
         """Generate a list of previous questions and answers in wiki markup format"""
 
-        wiki_lines=[]
-        # Add previous questions and answers if provided
+        wiki_lines = []
         if self.previous_qa_pairs:
             wiki_lines.append("h2. Previous Questions")
-            for idx, (question_text, answer_text) in enumerate(previous_qa_pairs, 1):
+            for idx, (question_text, answer_text) in enumerate(self.previous_qa_pairs, 1):
                 wiki_lines.append(f"* {idx}. {question_text}: {answer_text}")
         return wiki_lines
 
@@ -50,6 +49,8 @@ class ConfluencePage:
         wiki_lines.append("")
         
         wiki_lines.extend(self._generate_previous_answers())
+        if self.previous_qa_pairs:
+            wiki_lines.append("")
         
         # Add current question
         wiki_lines.append("h2. Current Question")
@@ -81,14 +82,15 @@ class ConfluencePage:
         # Add title
         wiki_lines.append(f"h1. {self.node.title}")
         wiki_lines.append("")
+
+        wiki_lines.extend(self._generate_previous_answers())
+        if self.previous_qa_pairs:
+            wiki_lines.append("")
             
         # Add current answer
         wiki_lines.append("h2. Rule")
         wiki_lines.append(f"*{self.node.body_text}*")
         wiki_lines.append("")
         wiki_lines.append(self.node.filename)
-
-        wiki_lines.extend(self._generate_previous_answers())
-
 
         return "\n".join(wiki_lines)
