@@ -7,7 +7,7 @@ import json
 class ConfluenceClient:
     """Client for uploading pages to Confluence"""
     
-    def __init__(self, base_url: str, username: str, api_token: str):
+    def __init__(self, base_url: str, username: str, api_token: str, space_key: str, space_id: str):
         """
         Initialize Confluence client
         
@@ -16,40 +16,33 @@ class ConfluenceClient:
             username: Confluence username or email
             api_token: Confluence API token
         """
-        self.base_url = base_url.rstrip('/')
+        self.base_url = f"{base_url}/wiki/api/v2"
         self.username = username
         self.api_token = api_token
+        self.space_key = space_key
+        self.space_id = space_id
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(username, api_token)
         self.session.headers.update({'Content-Type': 'application/json',
                                      'Accept': 'application/json'})
+        self.link_base_url = f"{base_url}/wiki/spaces/{self.space_key}/pages"
     
-    def search(self):
-        """
-        Search for pages in Confluence
-        
-        Returns:
-            List of search results
-        """
-        url = f"{self.base_url}/rest/api/search?limit=1&cql=id%20!=%200%20order%20by%20lastmodified%20desc"
-        response = self.session.get(url)
-        response.raise_for_status()
-        return response.json().get('results', [])
 
 
     def upload_page(
         self,
         page: ConfluencePage,
-        space_key: str,
-        parent_page_id: int | None = None
+        body_value: str,
+        parent_page_id: int | None = None,
+
     ) -> int:
         """
         Upload a Confluence page
         
         Args:
             page: ConfluencePage object to upload
-            space_key: Confluence space key where page will be created
             parent_page_id: Optional parent page ID for hierarchy
+            body_value: Optional explicit body text to use instead of the page object
             
         Returns:
             Created page ID
@@ -58,32 +51,19 @@ class ConfluenceClient:
             requests.exceptions.RequestException: If upload fails
         """
         url = f"{self.base_url}/pages"
-        
-        # Prepare page body content in Confluence storage format
-        # body_content = f"<p>{page.body}</p>"
-        # if page.image_filename:
-        #     body_content += (
-        #         f'<p><ac:image><ri:attachment fi:filename="{page.image_filename}" /></ac:image></p>'
-        #     )
-        body_content= """
-        # Hi there
-        ## magic
-        """
-
 
         payload = {
-            "spaceId": space_key,
+            "spaceId": self.space_id,
             "status": "current",
             "title": page.title,
             "body": {
-
-                    "value": page.generate_body_as_wiki(),
-                    "representation": "wiki"
+                "value": body_value,
+                "representation": "wiki"
             }
         }
 
         if parent_page_id is not None:
-            payload["parentId"]=str(parent_page_id)
+            payload["parentId"] = str(parent_page_id)
 
         print(json.dumps(payload, indent=2))
         
@@ -104,16 +84,18 @@ class ConfluenceClient:
     def update_page(
         self,
         page_id: int,
-        page: ConfluencePage,
-        version: int
+        title: str,
+        body_value: str,
+        representation: str = "wiki"
     ) -> dict:
         """
         Update an existing Confluence page
         
         Args:
             page_id: ID of the page to update
-            page: ConfluencePage object with new content
-            version: Current version number of the page
+            title: Title for the updated page
+            body_value: Updated body content
+            representation: Body representation format for Confluence (default: wiki)
             
         Returns:
             Response dict with updated page details
@@ -121,28 +103,26 @@ class ConfluenceClient:
         Raises:
             requests.exceptions.RequestException: If update fails
         """
-        url = f"{self.base_url}/rest/api/content/{page_id}"
-        
-        body_content = f"<p>{page.body}</p>"
-        if page.image_filename:
-            body_content += (
-                f'<p><ac:image><ri:attachment fi:filename="{page.image_filename}" /></ac:image></p>'
-            )
-        
+        url = f"{self.base_url}/pages/{page_id}"
+
         payload = {
-            "version": {"number": version + 1},
-            "title": page.title,
+            "id": str(page_id),
+            "status": "current",
+            "title": title,
             "body": {
-                "storage": {
-                    "value": body_content,
-                    "representation": "storage"
-                }
+                "value": body_value,
+                "representation": representation
+            },
+            "version": {
+                "number": 2,
+                "message": "Update contents with links"
             }
         }
-        
+
         response = self.session.put(url, json=payload)
+        print(response.text)
         response.raise_for_status()
-        
+
         return response.json()
     
     def get_page(self, page_id: int) -> dict:
@@ -158,7 +138,7 @@ class ConfluenceClient:
         Raises:
             requests.exceptions.RequestException: If retrieval fails
         """
-        url = f"{self.base_url}/rest/api/content/{page_id}"
+        url = f"{self.base_url}/pages/{page_id}"
         response = self.session.get(url)
         response.raise_for_status()
         

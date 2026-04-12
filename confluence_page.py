@@ -11,13 +11,17 @@ class ConfluencePage:
         self.node = node
         self.previous_qa_pairs = previous_qa_pairs
 
-    def generate_body_as_wiki(self) -> str:
+    def generate_body_as_wiki(
+        self,
+        child_links: dict[str, int] | None = None,
+        link_base_url: str | None = None,
+    ) -> str:
         """Generate the body content in Confluence wiki markup format"""
         
         if isinstance(self.node, Answer):
             return self._generate_answer_page_wiki()
         elif isinstance(self.node, Question):
-            return self._generate_question_page_wiki()
+            return self._generate_question_page_wiki(child_links, link_base_url)
 
 
     def _generate_previous_answers(self) -> list[str]:
@@ -30,7 +34,11 @@ class ConfluencePage:
                 wiki_lines.append(f"* {idx}. {question_text}: {answer_text}")
         return wiki_lines
 
-    def _generate_question_page_wiki(self) -> str:
+    def _generate_question_page_wiki(
+        self,
+        child_links: dict[str, int] | None = None,
+        link_base_url: str | None = None
+    ) -> str:
         """
         Generate a question page in Confluence wiki markup format
         
@@ -60,7 +68,12 @@ class ConfluencePage:
         # Add answer options
         wiki_lines.append("h3. Options")
         for option_name in self.node.answers.keys():
-            wiki_lines.append(f"* {option_name}")
+            if child_links and option_name in child_links and link_base_url:
+                page_id = child_links[option_name]
+                page_url = f"{link_base_url}/{page_id}"
+                wiki_lines.append(f"* [{option_name}|{page_url}]")
+            else:
+                raise ValueError(f"Missing link for option '{option_name}' in question '{self.node.title}'")
         
         return "\n".join(wiki_lines)
 
