@@ -7,9 +7,13 @@ class ConfluencePage:
     """Represents a Confluence page that can be uploaded"""
 
     def __init__(self, title_prefix: str, node: Question | Answer, previous_qa_pairs: list[tuple[str, str]] | None = None):
-        self.title = f"{title_prefix} {node.title}"
+        self.title = self.generate_title(title_prefix, node.title)
         self.node = node
         self.previous_qa_pairs = previous_qa_pairs
+
+    @staticmethod
+    def generate_title(title_prefix: str, node_title: str) -> str:
+        return f"{title_prefix} {node_title}"
 
     def generate_body_as_wiki(
         self,
@@ -17,11 +21,18 @@ class ConfluencePage:
         link_base_url: str | None = None,
     ) -> str:
         """Generate the body content in Confluence wiki markup format"""
-        
+        self.link_base_url = link_base_url
         if isinstance(self.node, Answer):
             return self._generate_answer_page_wiki()
         elif isinstance(self.node, Question):
-            return self._generate_question_page_wiki(child_links, link_base_url)
+            return self._generate_question_page_wiki(child_links)
+
+    def _generate_page_link(self, page_title: str, page_id: int) -> str:
+        """Generate a wiki link to a page for a given option"""
+        if self.link_base_url is None:
+            raise ValueError("Link base URL is not set for generating page links")
+        page_url = f"{self.link_base_url}/{page_id}"
+        return f"[{page_title}|{page_url}]"
 
 
     def _generate_previous_answers(self) -> list[str]:
@@ -30,14 +41,14 @@ class ConfluencePage:
         wiki_lines = []
         if self.previous_qa_pairs:
             wiki_lines.append("h2. Previous Questions")
-            for idx, (question_text, answer_text) in enumerate(self.previous_qa_pairs, 1):
-                wiki_lines.append(f"* {idx}. {question_text}: {answer_text}")
+            for question_text, answer_text, question_page_id in self.previous_qa_pairs:
+                question_link = self._generate_page_link(question_text, question_page_id)
+                wiki_lines.append(f"* {question_link} {answer_text}")
         return wiki_lines
 
     def _generate_question_page_wiki(
         self,
-        child_links: dict[str, int] | None = None,
-        link_base_url: str | None = None
+        child_links: dict[str, int]
     ) -> str:
         """
         Generate a question page in Confluence wiki markup format
@@ -68,10 +79,10 @@ class ConfluencePage:
         # Add answer options
         wiki_lines.append("h3. Options")
         for option_name in self.node.answers.keys():
-            if child_links and option_name in child_links and link_base_url:
+            if child_links and option_name in child_links:
                 page_id = child_links[option_name]
-                page_url = f"{link_base_url}/{page_id}"
-                wiki_lines.append(f"* [{option_name}|{page_url}]")
+                page_link = self._generate_page_link(option_name, page_id)
+                wiki_lines.append(f"* {page_link}")
             else:
                 raise ValueError(f"Missing link for option '{option_name}' in question '{self.node.title}'")
         

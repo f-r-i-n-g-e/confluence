@@ -29,10 +29,9 @@ class ConfluenceClient:
     
 
 
-    def upload_page(
+    def create_placeholder_page(
         self,
-        page: ConfluencePage,
-        body_value: str,
+        page_title: str,
         parent_page_id: int | None = None,
 
     ) -> int:
@@ -51,13 +50,13 @@ class ConfluenceClient:
             requests.exceptions.RequestException: If upload fails
         """
         url = f"{self.base_url}/pages"
-
+    
         payload = {
             "spaceId": self.space_id,
             "status": "current",
-            "title": page.title,
+            "title": page_title,
             "body": {
-                "value": body_value,
+                "value": "Page content will be updated after the tree has been created.",
                 "representation": "wiki"
             }
         }
@@ -65,10 +64,9 @@ class ConfluenceClient:
         if parent_page_id is not None:
             payload["parentId"] = str(parent_page_id)
 
-        print(json.dumps(payload, indent=2))
-        
         response = self.session.post(url, json=payload)
-        print(response.text)
+        if not response.ok:
+            print(response.text)
         response.raise_for_status()
 
         result = response.json()

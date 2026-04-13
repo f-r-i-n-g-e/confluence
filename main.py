@@ -1,4 +1,3 @@
-"""Hello World Python Project"""
 
 from dataclasses import dataclass, field
 from question import Question, Answer
@@ -17,11 +16,14 @@ class PageSpec:
     page_id: int | None = None
     children: list['PageSpec'] = field(default_factory=list)
 
+    def title(self) -> str:
+        return ConfluencePage.generate_title(self.title_prefix, self.node.title)
+
 
 def build_page_tree(node: Question | Answer, title_prefix: str = "1", option_label: str | None = None) -> PageSpec:
     spec = PageSpec(node=node, title_prefix=title_prefix, option_label=option_label)
 
-    if isinstance(node, Question):
+    if hasattr(node, 'answers'):
         for idx, (label, child) in enumerate(node.answers.items(), start=1):
             child_prefix = f"{title_prefix}.{idx}"
             spec.children.append(build_page_tree(child, title_prefix=child_prefix, option_label=label))
@@ -34,14 +36,8 @@ def create_page_placeholders(
     spec: PageSpec,
     parent_page_id: int | None = None
 ) -> None:
-    page = ConfluencePage(title_prefix=spec.title_prefix, node=spec.node, previous_qa_pairs=[])
-    placeholder_body = "Page content will be updated after the tree has been created."
-    spec.page_id = client.upload_page(
-        page=page,
-        parent_page_id=parent_page_id,
-        body_value=placeholder_body
-    )
-    print(f"Created placeholder page '{page.title}' with ID: {spec.page_id} parent: {parent_page_id}")
+    spec.page_id = client.create_placeholder_page(spec.title(), parent_page_id)
+    print(f"Created placeholder page '{spec.title}' with ID: {spec.page_id} parent: {parent_page_id}")
 
     for child_spec in spec.children:
         create_page_placeholders(
@@ -54,16 +50,14 @@ def create_page_placeholders(
 def update_page_contents(
     client: ConfluenceClient,
     spec: PageSpec,
-    previous_qa_pairs: list[tuple[str, str]] | None = None
+    previous_qa_pairs: list[tuple[str, str]]
 ) -> None:
-    previous_qa_pairs = previous_qa_pairs or []
     child_links: dict[str, int] = {}
 
-    if isinstance(spec.node, Question):
-        for child_spec in spec.children:
-            if child_spec.page_id is None:
-                raise ValueError(f"Missing page ID for child node '{child_spec.title_prefix}'")
-            child_links[child_spec.option_label] = child_spec.page_id  # type: ignore[arg-type]
+    for child_spec in spec.children:
+        if child_spec.page_id is None:
+            raise ValueError(f"Missing page ID for child node '{child_spec.title_prefix}'")
+        child_links[child_spec.option_label] = child_spec.page_id  # type: ignore[arg-type]
 
     page = ConfluencePage(
         title_prefix=spec.title_prefix,
@@ -84,13 +78,12 @@ def update_page_contents(
     )
     print(f"Updated page '{page.title}' with links")
 
-    if isinstance(spec.node, Question):
-        for child_spec in spec.children:
-            update_page_contents(
-                client=client,
-                spec=child_spec,
-                previous_qa_pairs=previous_qa_pairs + [(spec.node.question_text, child_spec.option_label or "")]
-            )
+    for child_spec in spec.children:
+        update_page_contents(
+            client=client,
+            spec=child_spec,
+            previous_qa_pairs=previous_qa_pairs + [(spec.node.question_text, child_spec.option_label, spec.page_id)]
+        )
 
 
 def main():
@@ -107,8 +100,8 @@ def main():
     )
 
 
-    #root_spec = build_page_tree(animal_classification_tree)
-    root_spec = build_page_tree(four_leg_question)
+    root_spec = build_page_tree(animal_classification_tree)
+    #root_spec = build_page_tree(four_leg_question)
     
     create_page_placeholders(
         client=client,
@@ -117,7 +110,8 @@ def main():
 
     update_page_contents(
         client=client,
-        spec=root_spec)
+        spec=root_spec,
+        previous_qa_pairs=[])
 
     print(f"Root tree page created and linked with root ID: {root_spec.page_id}")
 
