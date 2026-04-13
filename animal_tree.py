@@ -2,6 +2,31 @@
 
 from question import Question, Answer
 
+"""
+Create your own decision tree by defining a root question and all questions and answer from it.
+
+Start with the leaves of the tree using:
+
+    name_of_answer = Answer(
+       title="Human",
+       body_text="Bipedal mammals with advanced cognitive abilities",
+       filename="images/human.jpg"
+     )
+
+The define the questions that like those answers, using
+
+    name_of_question = Question(
+       title="Leg Count",  
+       question_text="How many legs?",
+       answers={
+           "Two legs": mammal_two_legs,
+           "Four legs": four_leg_question
+       }
+     )
+ The answers dictionary can have either answer or question nodes in.
+
+ Build up the questions ans answers until you have the whole tree defined. Then export it into main.py
+"""
 
 # Mammal branch - Three levels
 mammal_two_legs = Answer(
