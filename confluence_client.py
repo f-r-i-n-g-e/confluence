@@ -102,6 +102,12 @@ class ConfluenceClient:
             requests.exceptions.RequestException: If update fails
         """
         url = f"{self.base_url}/pages/{page_id}"
+        current_version = 1
+        try:
+            page_details = self.get_page(page_id)
+            current_version = page_details.get('version', {}).get('number', 1)
+        except Exception:
+            current_version = 1
 
         payload = {
             "id": str(page_id),
@@ -112,7 +118,7 @@ class ConfluenceClient:
                 "representation": representation
             },
             "version": {
-                "number": 2,
+                "number": current_version + 1,
                 "message": "Update contents with links"
             }
         }

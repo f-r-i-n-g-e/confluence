@@ -1,11 +1,18 @@
 
 from dataclasses import dataclass, field
 from question import Question, Answer
-from animal_tree import animal_classification_tree, four_leg_question
+from animal_tree import animal_classification_tree
 from confluence_page import ConfluencePage
 from confluence_client import ConfluenceClient
 from dotenv import load_dotenv
 import os
+
+
+def require_env(name: str) -> str:
+    value = os.getenv(name)
+    if not value:
+        raise EnvironmentError(f"Missing required environment variable: {name}")
+    return value
 
 
 @dataclass
@@ -51,7 +58,7 @@ def create_page_placeholders(
 def update_page_contents(
     client: ConfluenceClient,
     spec: PageSpec,
-    previous_qa_pairs: list[tuple[str, str]]
+    previous_qa_pairs: list[tuple[str, str, int]]
 ) -> None:
     child_links: dict[str, int] = {}
 
@@ -93,11 +100,11 @@ def main():
     load_dotenv()
 
     client = ConfluenceClient(
-        base_url=os.getenv('CONFLUENCE_URL'),
-        username=os.getenv('CONFLUENCE_USERNAME'),
-        api_token=os.getenv('CONFLUENCE_API_TOKEN'),
-        space_key=os.getenv('CONFLUENCE_SPACE_KEY'),
-        space_id=os.getenv('CONFLUENCE_SPACE_ID')
+        base_url=require_env('CONFLUENCE_URL'),
+        username=require_env('CONFLUENCE_USERNAME'),
+        api_token=require_env('CONFLUENCE_API_TOKEN'),
+        space_key=require_env('CONFLUENCE_SPACE_KEY'),
+        space_id=require_env('CONFLUENCE_SPACE_ID')
     )
 
 

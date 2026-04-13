@@ -6,7 +6,7 @@ from question import Answer, Question
 class ConfluencePage:
     """Represents a Confluence page that can be uploaded"""
 
-    def __init__(self, title_prefix: str, node: Question | Answer, previous_qa_pairs: list[tuple[str, str]] | None = None):
+    def __init__(self, title_prefix: str, node: Question | Answer, previous_qa_pairs: list[tuple[str, str, int]] | None = None):
         self.title = self.generate_title(title_prefix, node.title)
         self.node = node
         self.previous_qa_pairs = previous_qa_pairs
