@@ -40,10 +40,12 @@ class ConfluencePage:
 
         wiki_lines = []
         if self.previous_qa_pairs:
-            wiki_lines.append("h2. Previous Questions")
+            wiki_lines.append("")
+            wiki_lines.append("h2. Previous Answers")
             for question_text, answer_text, question_page_id in self.previous_qa_pairs:
                 question_link = self._generate_page_link(question_text, question_page_id)
                 wiki_lines.append(f"* {question_link} {answer_text}")
+            
         return wiki_lines
 
     def _generate_question_page_wiki(
@@ -62,30 +64,18 @@ class ConfluencePage:
             Wiki markup string for the question page
         """
         wiki_lines = []
-        
-        # Add title
-        wiki_lines.append(f"h1. {self.node.title}")
-        wiki_lines.append("")
-        
-        wiki_lines.extend(self._generate_previous_answers())
-        if self.previous_qa_pairs:
-            wiki_lines.append("")
-        
+                
         # Add current question
-        wiki_lines.append("h2. Current Question")
-        wiki_lines.append(f"*{self.node.question_text}*")
-        wiki_lines.append("")
-        
-        # Add answer options
-        wiki_lines.append("h3. Options")
+        wiki_lines.append(f"h2. {self.node.question_text}")
+
         for option_name in self.node.answers.keys():
-            if child_links and option_name in child_links:
-                page_id = child_links[option_name]
-                page_link = self._generate_page_link(option_name, page_id)
-                wiki_lines.append(f"* {page_link}")
-            else:
-                raise ValueError(f"Missing link for option '{option_name}' in question '{self.node.title}'")
-        
+            page_id = child_links[option_name]
+            page_link = self._generate_page_link(option_name, page_id)
+            wiki_lines.append(f"# {page_link}")
+
+        # Add Previous answers section if applicable
+        wiki_lines.extend(self._generate_previous_answers())
+
         return "\n".join(wiki_lines)
 
 
@@ -102,19 +92,15 @@ class ConfluencePage:
             Wiki markup string for the answer page
         """
         wiki_lines = []
-        
-        # Add title
-        wiki_lines.append(f"h1. {self.node.title}")
-        wiki_lines.append("")
-
-        wiki_lines.extend(self._generate_previous_answers())
-        if self.previous_qa_pairs:
-            wiki_lines.append("")
-            
+                    
         # Add current answer
-        wiki_lines.append("h2. Rule")
+        wiki_lines.append(f"h2. {self.node.title}")
         wiki_lines.append(f"*{self.node.body_text}*")
         wiki_lines.append("")
         wiki_lines.append(self.node.filename)
+
+        # Add Previous answers section if applicable
+        wiki_lines.extend(self._generate_previous_answers())
+
 
         return "\n".join(wiki_lines)

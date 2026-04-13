@@ -36,8 +36,9 @@ def create_page_placeholders(
     spec: PageSpec,
     parent_page_id: int | None = None
 ) -> None:
-    spec.page_id = client.create_placeholder_page(spec.title(), parent_page_id)
-    print(f"Created placeholder page '{spec.title}' with ID: {spec.page_id} parent: {parent_page_id}")
+    spec_title = spec.title()
+    spec.page_id = client.create_placeholder_page(spec_title, parent_page_id)
+    print(f"Created placeholder page '{spec_title}' with ID: {spec.page_id} parent: {parent_page_id}")
 
     for child_spec in spec.children:
         create_page_placeholders(
@@ -76,7 +77,7 @@ def update_page_contents(
         body_value=body_value,
         representation="wiki"
     )
-    print(f"Updated page '{page.title}' with links")
+    print(f"Updated page '{page.title}' with body content.")
 
     for child_spec in spec.children:
         update_page_contents(

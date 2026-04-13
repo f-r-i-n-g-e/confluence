@@ -118,7 +118,8 @@ class ConfluenceClient:
         }
 
         response = self.session.put(url, json=payload)
-        print(response.text)
+        if not response.ok:
+            print(response.text)
         response.raise_for_status()
 
         return response.json()
