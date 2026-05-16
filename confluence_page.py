@@ -97,7 +97,9 @@ class ConfluencePage:
         wiki_lines.append(f"h2. {self.node.title}")
         wiki_lines.append(f"*{self.node.body_text}*")
         wiki_lines.append("")
-        wiki_lines.append(self.node.filename)
+        if self.node.filename:
+            wiki_lines.append(f"""!{self.node.filename}|align=center,vspace=10!
+            """)
 
         # Add Previous answers section if applicable
         wiki_lines.extend(self._generate_previous_answers())

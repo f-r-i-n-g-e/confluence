@@ -10,7 +10,7 @@ Start with the leaves of the tree using:
     name_of_answer = Answer(
        title="Human",
        body_text="Bipedal mammals with advanced cognitive abilities",
-       filename="images/human.jpg"
+       filename="human.jpg"
      )
 
 The define the questions that like those answers, using
@@ -32,19 +32,19 @@ The define the questions that like those answers, using
 mammal_two_legs = Answer(
     title="Human",
     body_text="Bipedal mammals with advanced cognitive abilities",
-    filename="images/human.jpg"
+    filename="human.jpg"
 )
 
 mammal_four_legs_small = Answer(
     title="Rabbit",
     body_text="Small furry mammals known for hopping abilities",
-    filename="images/rabbit.jpg"
+    filename="rabbit.jpg"
 )
 
 mammal_four_legs_large = Answer(
     title="Lion",
     body_text="Large carnivorous mammals, apex predators of African savannas",
-    filename="images/lion.jpg"
+    filename="lion.jpg"
 )
 
 four_leg_question = Question(
@@ -70,13 +70,13 @@ mammal_legs_question = Question(
 reptile_snake = Answer(
     title="Python Snake",
     body_text="Legless reptiles that are non-venomous constrictors",
-    filename="images/python_snake.jpg"
+    filename="python.jpg"
 )
 
 reptile_lizard = Answer(
     title="Gecko",
     body_text="Small lizards with adhesive toe pads for climbing",
-    filename="images/gecko.jpg"
+    filename="gecko.jpg"
 )
 
 reptile_scaled_skin_legs=Question(
@@ -91,7 +91,7 @@ reptile_scaled_skin_legs=Question(
 reptile_turtle = Answer(
     title="Tortoise",
     body_text="Reptiles with protective shells, slow-moving herbivores",
-    filename="images/tortoise.jpg"
+    filename="tortoise.jpg"
 )
 
 reptile_scaled_skin = Question(
@@ -117,13 +117,13 @@ reptile_type_question = Question(
 insect_flying = Answer(
     title="Butterfly",
     body_text="Flying insects with colorful wings and proboscis for feeding",
-    filename="images/butterfly.jpg"
+    filename="butterfly.jpg"
 )
 
 insect_swimming = Answer(
     title="Dragonfly",
     body_text="Flying insects with excellent vision and acrobatic flight",
-    filename="images/dragonfly.jpg"
+    filename="dragonfly.jpg"
 )
 
 insect_aerial = Question(
@@ -144,7 +144,7 @@ insect_aerial = Question(
 insect_walking = Answer(
     title="Ant",
     body_text="Terrestrial insects living in organized colonies with complex social structures",
-    filename="images/ant.jpg"
+    filename="ant.jpg"
 )
 
 insect_movement_question = Question(

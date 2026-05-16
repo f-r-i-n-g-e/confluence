@@ -19,3 +19,4 @@ class Question:
     title: str
     question_text: str
     answers: dict[str, Answer|"Question"]
+    filename: str | None = None

@@ -7,7 +7,7 @@ import json
 class ConfluenceClient:
     """Client for uploading pages to Confluence"""
     
-    def __init__(self, base_url: str, username: str, api_token: str, space_key: str, space_id: str):
+    def __init__(self, base_url: str, username: str, api_token: str, space_key: str, space_id: str, link_base_url: str):
         """
         Initialize Confluence client
         
@@ -16,16 +16,18 @@ class ConfluenceClient:
             username: Confluence username or email
             api_token: Confluence API token
         """
-        self.base_url = f"{base_url}/wiki/api/v2"
+        self.base_url_v2 = f"{base_url}/wiki/api/v2"
+        self.base_url_v1 = f"{base_url}/wiki/rest/api"
+        
         self.username = username
         self.api_token = api_token
         self.space_key = space_key
         self.space_id = space_id
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(username, api_token)
-        self.session.headers.update({'Content-Type': 'application/json',
+        self.session.headers.update({#'Content-Type': 'application/json',
                                      'Accept': 'application/json'})
-        self.link_base_url = f"{base_url}/wiki/spaces/{self.space_key}/pages"
+        self.link_base_url = link_base_url
     
 
 
@@ -49,7 +51,7 @@ class ConfluenceClient:
         Raises:
             requests.exceptions.RequestException: If upload fails
         """
-        url = f"{self.base_url}/pages"
+        url = f"{self.base_url_v2}/pages"
     
         payload = {
             "spaceId": self.space_id,
@@ -101,7 +103,7 @@ class ConfluenceClient:
         Raises:
             requests.exceptions.RequestException: If update fails
         """
-        url = f"{self.base_url}/pages/{page_id}"
+        url = f"{self.base_url_v2}/pages/{page_id}"
         current_version = 1
         try:
             page_details = self.get_page(page_id)
@@ -143,8 +145,71 @@ class ConfluenceClient:
         Raises:
             requests.exceptions.RequestException: If retrieval fails
         """
-        url = f"{self.base_url}/pages/{page_id}"
+        url = f"{self.base_url_v2}/pages/{page_id}"
         response = self.session.get(url)
         response.raise_for_status()
         
         return response.json()
+
+    def get_pages_in_space(self, limit: int = 5, expand: str | None = None) -> list[dict]:
+        """
+        Retrieve the first pages in the configured Confluence space.
+
+        Args:
+            limit: Maximum number of pages to return.
+            expand: Optional expand parameter for additional fields.
+
+        Returns:
+            List of page objects from the Confluence API.
+
+        Raises:
+            requests.exceptions.RequestException: If retrieval fails
+        """
+        params = {
+            "spaceKey": self.space_key,
+            "type": "page",
+            "limit": limit
+        }
+        if expand:
+            params["expand"] = expand
+
+        url = f"{self.base_url_v2}/content"
+        response = self.session.get(url, params=params)
+        response.raise_for_status()
+
+        result = response.json()
+        return result.get("results", [])
+
+    def upload_image_attachment(self, page_id: int, image_path: str) -> dict:
+        """
+        Upload an image as an attachment to a Confluence page
+        
+        Args:
+            page_id: ID of the page to attach the image to
+            image_path: Local file path of the image to upload
+            
+        Returns:
+            Response dict with attachment details
+            
+        Raises:
+            requests.exceptions.RequestException: If upload fails
+            FileNotFoundError: If the specified image file does not exist
+        """
+        url = f"{self.base_url_v1}/content/{page_id}/child/attachment"
+        
+        try:
+            with open(image_path, 'rb') as image_file:
+                files = {
+                    'file': (image_path.split('/')[-1], image_file, 'image/jpeg')
+                }
+                self.session.headers.update({
+                    #'Content-Type':"image/jpeg",  
+                    'X-Atlassian-Token': 'nocheck'})  
+                
+                response = self.session.post(url, files=files)
+                if not response.ok:
+                    print(response.text)
+                response.raise_for_status()
+                return response.json()
+        except FileNotFoundError:
+            raise FileNotFoundError(f"Image file not found at path: {image_path}")

@@ -33,27 +33,13 @@ python main.py
 
 ## Environment Variables
 
-The application requires the following variables in `.env`:
+The application requires the following variables in `.env` see example for guidance:
 
 - `CONFLUENCE_URL`
 - `CONFLUENCE_USERNAME`
 - `CONFLUENCE_API_TOKEN`
 - `CONFLUENCE_SPACE_KEY`
 - `CONFLUENCE_SPACE_ID`
-
-## Tests
-
-Install development dependencies:
-
-```powershell
-pip install -r requirements-dev.txt
-```
-
-Run tests with:
-
-```powershell
-python -m pytest
-```
 
 ## Project Structure
 

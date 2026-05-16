@@ -1,7 +1,7 @@
 
 from dataclasses import dataclass, field
 from question import Question, Answer
-from animal_tree import animal_classification_tree
+from animal_tree import animal_classification_tree,four_leg_question
 from confluence_page import ConfluencePage
 from confluence_client import ConfluenceClient
 from dotenv import load_dotenv
@@ -29,6 +29,9 @@ class PageSpec:
 
 def build_page_tree(node: Question | Answer, title_prefix: str = "1", option_label: str | None = None) -> PageSpec:
     spec = PageSpec(node=node, title_prefix=title_prefix, option_label=option_label)
+    if node.filename:
+        if not os.path.isfile(f"images/{node.filename}"):
+            raise FileNotFoundError(f"Image file not found for node '{node.title}': images/{node.filename}")
 
     if hasattr(node, 'answers'):
         for idx, (label, child) in enumerate(node.answers.items(), start=1):
@@ -78,6 +81,12 @@ def update_page_contents(
     if spec.page_id is None:
         raise ValueError(f"Missing page ID for node '{spec.title_prefix}'")
 
+    if spec.node.filename:
+        image_path=f"images/{spec.node.filename}" 
+        if not os.path.isfile(image_path):
+            raise FileNotFoundError(f"Image file not found: {image_path}")
+        client.upload_image_attachment(spec.page_id, image_path)
+
     client.update_page(
         page_id=spec.page_id,
         title=page.title,
@@ -104,8 +113,10 @@ def main():
         username=require_env('CONFLUENCE_USERNAME'),
         api_token=require_env('CONFLUENCE_API_TOKEN'),
         space_key=require_env('CONFLUENCE_SPACE_KEY'),
-        space_id=require_env('CONFLUENCE_SPACE_ID')
+        space_id=require_env('CONFLUENCE_SPACE_ID'),
+        link_base_url=require_env('CONFLUENCE_LINK_BASE_URL')
     )
+
 
 
     root_spec = build_page_tree(animal_classification_tree)
